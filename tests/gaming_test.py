@@ -33,14 +33,27 @@ def dump(win, name):
 def texts(win):
     try: return " ".join(c.window_text() for c in win.descendants() if c.window_text())
     except Exception: return ""
-def click(win, pattern, ctype="Button", timeout=30):
+CUR_PID = [None]
+def click(win, pattern, ctype="Button", timeout=30, wide=False):
     end = time.time() + timeout
     while time.time() < end:
-        for c in win.descendants(control_type=ctype):
-            if re.search(pattern, c.window_text() or "", re.I) and c.is_visible():
-                c.click_input(); return True
+        roots = [win] + ([w for w in dialogs(CUR_PID[0]) if w.handle != win.handle] if wide and CUR_PID[0] else [])
+        for r in roots:
+            try:
+                for c in r.descendants(control_type=ctype):
+                    if re.search(pattern, c.window_text() or "", re.I) and c.is_visible():
+                        c.click_input(); return True
+            except Exception: pass
         time.sleep(1)
     return False
+def show(pid, name):
+    """Imprime en el log los controles visibles (para depurar sin artefactos)."""
+    for w in dialogs(pid):
+        try:
+            print(f"--- ventana {w.window_text()!r} {w.rectangle()}")
+            for c in w.descendants()[:120]:
+                if c.window_text(): print(f"   {c.element_info.control_type} | {c.window_text()[:70]!r}")
+        except Exception as e: print("   (error)", e)
 def dialogs(pid):
     return [w for w in Desktop(backend="uia").windows(process=pid)]
 def answer_dialogs(pid, main_handle, rules, seconds):
@@ -64,19 +77,24 @@ for app in sorted(glob.glob("apps/*")):
     before = services()
     p = Application(backend="uia").start(f'"{exe}"', work_dir=os.path.dirname(exe))
     pid = p.process
+    CUR_PID[0] = pid
     win = None
-    for _ in range(60):
-        ws = [w for w in dialogs(pid) if "Nora" in (w.window_text() or "")]
-        if ws: win = max(ws, key=lambda w: w.rectangle().width()); break
+    for _ in range(90):   # espera la ventana principal (no el splash): la que tiene el menu "Ajustes"
+        for w in dialogs(pid):
+            try:
+                if any((c.window_text() or "") == "Ajustes" for c in w.descendants(control_type="Button")):
+                    win = w; break
+            except Exception: pass
+        if win: break
         time.sleep(2)
-    if not win: fails.append(f"{ed}: la ventana no aparecio"); shot(f"{ed}_0_sin_ventana"); p.kill(); continue
-    time.sleep(8); win.set_focus(); shot(f"{ed}_1_abierta"); dump(win, f"{ed}_1")
-    answer_dialogs(pid, win.handle, [(r".", r"^(OK|Aceptar|Cerrar|Ahora no|Close)$")], 6)
-    if not click(win, r"^Ajustes$"): fails.append(f"{ed}: no encontre Ajustes"); dump(win, f"{ed}_err"); p.kill(); continue
+    if not win: fails.append(f"{ed}: la ventana principal no aparecio"); show(pid, ed); p.kill(); continue
+    time.sleep(3); win.set_focus(); shot(f"{ed}_1_abierta")
+    answer_dialogs(pid, win.handle, [(r".", r"^(OK|Aceptar|Ahora no)$")], 6)
+    if not click(win, r"^Ajustes$", wide=True): fails.append(f"{ed}: no encontre Ajustes"); show(pid, ed); p.kill(); continue
     time.sleep(3)
-    if not click(win, r"^GAMING$"): fails.append(f"{ed}: no encontre GAMING"); dump(win, f"{ed}_err"); p.kill(); continue
+    if not click(win, r"^GAMING$", wide=True): fails.append(f"{ed}: no encontre GAMING"); show(pid, ed); p.kill(); continue
     time.sleep(3); sel = re.search(r"(\d+) de (\d+) ajustes", texts(win)); shot(f"{ed}_2_gaming")
-    if not click(win, r"^Aplicar selecci"): fails.append(f"{ed}: no encontre Aplicar"); p.kill(); continue
+    if not click(win, r"^Aplicar selecci", wide=True): fails.append(f"{ed}: no encontre Aplicar"); show(pid, ed); p.kill(); continue
     seen = answer_dialogs(pid, win.handle, [
         (r"ACEPTAR Y APLICAR", r"ACEPTAR Y APLICAR"),
         (r"Punto de restauraci.n no disponible|Continuar y aplicar", r"^(&?Yes|&?S.)$"),
@@ -91,8 +109,8 @@ for app in sorted(glob.glob("apps/*")):
         answer_dialogs(pid, win.handle, [(r"Punto de restauraci.n no disponible", r"^(&?Yes|&?S.)$"), (r"Optimizaci.n lista", r"Ahora no")], 3)
     shot(f"{ed}_3_resultado")
     lines.append(f"{ed}: GAMING seleccionados={sel.group(1) if sel else '?'} -> {status or 'SIN RESULTADO'}")
-    if not status.startswith("Completado"): fails.append(f"{ed}: GAMING no termino bien: {status or 'sin resultado'}")
-    answer_dialogs(pid, win.handle, [(r".", r"^(Cerrar|OK|Aceptar|Close|Ahora no)$")], 6)
+    if not status.startswith("Completado"): fails.append(f"{ed}: GAMING no termino bien: {status or 'sin resultado'}"); show(pid, ed)
+    answer_dialogs(pid, win.handle, [(r".", r"^(OK|Aceptar|Ahora no)$")], 6)
     mid = services()
     touched = [s for s in PROTECT if s in before and before[s][0] != mid.get(s, ("?",))[0]]
     if touched: fails.append(f"{ed}: GAMING toco servicios protegidos: {touched}")
@@ -107,9 +125,9 @@ for app in sorted(glob.glob("apps/*")):
     except Exception as e: lines.append(f"{ed}: state.db no leido ({e})")
     # deshacer todo
     win.set_focus()
-    if not click(win, r"^Recuperaci"): fails.append(f"{ed}: no encontre Recuperacion"); p.kill(); continue
+    if not click(win, r"^Recuperaci", wide=True): fails.append(f"{ed}: no encontre Recuperacion"); p.kill(); continue
     time.sleep(3)
-    if not click(win, r"Restaurar TODOS los cambios"): fails.append(f"{ed}: no encontre Restaurar TODOS"); p.kill(); continue
+    if not click(win, r"Restaurar TODOS los cambios", wide=True): fails.append(f"{ed}: no encontre Restaurar TODOS"); p.kill(); continue
     res, t0 = "", time.time()
     while time.time() - t0 < 600:
         for w in dialogs(pid):
@@ -129,7 +147,7 @@ for app in sorted(glob.glob("apps/*")):
     if back: fails.append(f"{ed}: servicios no volvieron como antes: {back}")
     p.kill(); time.sleep(3)
 final = services()
-diff = [s for s in base_svc if base_svc[s][0] != final.get(s, ("?",))[0]]
+diff = [s for s in base_svc if base_svc[s][0] != final.get(s, ("?",))[0] and s not in ("BITS",)]   # BITS: lo cambia Windows solo (visto sin abrir Nora)
 if diff: fails.append(f"al final, servicios distintos al inicio: {diff}")
 if base_net and not internet(): fails.append("al final, sin internet")
 open(os.path.join(OUT, "reporte.txt"), "w", encoding="utf-8").write("\n".join(lines + ["FALLOS:"] + fails))
