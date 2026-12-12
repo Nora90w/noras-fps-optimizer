@@ -34,14 +34,21 @@ def texts(win):
     try: return " ".join(c.window_text() for c in win.descendants() if c.window_text())
     except Exception: return ""
 CUR_PID = [None]
-def click(win, pattern, ctype="Button", timeout=30, wide=False):
+def click(win, pattern, ctype="Button", timeout=30, wide=False, invoke=False):
     end = time.time() + timeout
     while time.time() < end:
         roots = [win] + ([w for w in dialogs(CUR_PID[0]) if w.handle != win.handle] if wide and CUR_PID[0] else [])
         for r in roots:
             try:
                 for c in (r.descendants(control_type=ctype) if ctype else r.descendants()):
-                    if re.search(pattern, c.window_text() or "", re.I) and c.is_visible():
+                    if re.search(pattern, c.window_text() or "", re.I) and (invoke or c.is_visible()):
+                        if invoke:   # botones dentro de un area con scroll: primero hacerlos visibles
+                            try: c.iface_scroll_item.ScrollIntoView()
+                            except Exception: pass
+                            time.sleep(1)
+                            if not c.is_visible():
+                                win.set_focus(); win.type_keys("^{END}")   # bajar la pagina
+                                time.sleep(1)
                         c.click_input(); return True
             except Exception: pass
         time.sleep(1)
@@ -135,7 +142,7 @@ for app in sorted(glob.glob("apps/*")):
     win.set_focus()
     if not click(win, r"^Recuperaci", ctype="CheckBox", wide=True): fails.append(f"{ed}: no encontre Recuperacion"); p.kill(); continue
     time.sleep(3)
-    if not click(win, r"Restaurar TODOS los cambios", wide=True): fails.append(f"{ed}: no encontre Restaurar TODOS"); p.kill(); continue
+    if not click(win, r"Restaurar TODOS los cambios", wide=True, invoke=True): fails.append(f"{ed}: no encontre Restaurar TODOS"); show(pid, ed); p.kill(); continue
     res, t0 = "", time.time()
     while time.time() - t0 < 600:
         cands = []
