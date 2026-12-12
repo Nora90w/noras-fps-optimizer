@@ -60,8 +60,12 @@ def answer_dialogs(pid, main_handle, rules, seconds):
     """Responde dialogos emergentes segun reglas (titulo/texto regex -> boton regex) durante N segundos."""
     end, seen = time.time() + seconds, []
     while time.time() < end:
-        for w in dialogs(pid):
-            if w.handle == main_handle: continue
+        cands = []
+        for w in dialogs(pid):   # los QMessageBox de Qt salen como Window HIJA de la ventana principal en UIA
+            if w.handle != main_handle: cands.append(w)
+            try: cands += [c for c in w.descendants(control_type="Window")]
+            except Exception: pass
+        for w in cands:
             t = (w.window_text() or "") + " " + texts(w)
             for rx, btn in rules:
                 if re.search(rx, t, re.I | re.S):
@@ -134,8 +138,12 @@ for app in sorted(glob.glob("apps/*")):
     if not click(win, r"Restaurar TODOS los cambios", wide=True): fails.append(f"{ed}: no encontre Restaurar TODOS"); p.kill(); continue
     res, t0 = "", time.time()
     while time.time() - t0 < 600:
+        cands = []
         for w in dialogs(pid):
-            if w.handle == win.handle: continue
+            if w.handle != win.handle: cands.append(w)
+            try: cands += [c for c in w.descendants(control_type="Window")]
+            except Exception: pass
+        for w in cands:
             t = (w.window_text() or "") + " " + texts(w)
             if re.search(r"Restaurar todos los cambios", w.window_text() or "", re.I) and "Continuar" in t:
                 click(w, r"^(&?Yes|&?S.)$", timeout=5)
