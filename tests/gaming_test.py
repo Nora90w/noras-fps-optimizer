@@ -91,7 +91,25 @@ def answer_dialogs(pid, main_handle, rules, seconds):
 
 # la pregunta del plan MAXIMO RENDIMIENTO puede salir tarde (despues del escaneo): se responde "No" en cualquier momento
 GAMING_Q = (r"Perfil GAMING|M.XIMO RENDIMIENTO", r"^(&?No)$")
+def bench():
+    """Benchmark de CPU en la VM (sin GPU real): 7-Zip 1 hilo y todos los hilos + 'frames' simulados (FPS y 1% low)."""
+    out = {}
+    for name, args in (("cpu_1hilo", ["-mmt1"]), ("cpu_todos", [])):
+        r = subprocess.run(["7z", "b"] + args, capture_output=True, text=True).stdout
+        tot = [l for l in r.splitlines() if l.startswith("Tot:")]
+        out[name] = int(tot[-1].split()[-1]) if tot else 0
+    ft, end = [], time.perf_counter() + 20
+    while time.perf_counter() < end:
+        t0 = time.perf_counter(); x = 0
+        for i in range(20000): x += i * i % 7
+        ft.append(time.perf_counter() - t0)
+    ft.sort()
+    out["fps"] = round(len(ft) / sum(ft)); out["fps_1low"] = round(1 / ft[int(len(ft) * 0.99)])
+    return out
+def diff(a, b): return {k: f"{(b[k] - a[k]) * 100 / a[k]:+.1f}%" for k in a if a[k]}
+BENCH = []
 base_svc, base_net = services(), internet()
+B0 = bench(); lines.append(f"VM sin Nora: {B0}")
 lines.append(f"VM: internet={base_net} servicios={len(base_svc)}")
 for app in sorted(glob.glob("apps/*")):
     ed = os.path.basename(app)
@@ -136,6 +154,7 @@ for app in sorted(glob.glob("apps/*")):
     if not status.startswith("Completado"): fails.append(f"{ed}: GAMING no termino bien: {status or 'sin resultado'}"); show(pid, ed)
     # la ventana de progreso "Aplicando optimizacion segura" queda abierta (modal) hasta pulsar Cerrar
     answer_dialogs(pid, win.handle, [(r"Aplicando optimizaci", r"^Cerrar$", "invoke"), (r".", r"^(OK|Aceptar|Ahora no)$")], 10)
+    B1 = bench(); lines.append(f"{ed}: con GAMING {B1} vs sin Nora {diff(B0, B1)}")
     mid = services()
     touched = [s for s in PROTECT if s in before and before[s][0] != mid.get(s, ("?",))[0]]
     if touched: fails.append(f"{ed}: GAMING toco servicios protegidos: {touched}")

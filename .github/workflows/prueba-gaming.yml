@@ -1,11 +1,15 @@
 name: Prueba plan GAMING en VM Windows
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release a probar
+        default: v2.0.0-R24-beta
   push:
     branches: [main]
     paths: ['.github/workflows/prueba-gaming.yml', 'tests/gaming_test.py']
 permissions:
-  contents: read
+  contents: write   # para poder bajar un Release en borrador (no publico)
 jobs:
   gaming:
     strategy:
@@ -13,7 +17,7 @@ jobs:
       matrix:
         os: [windows-2022, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,7 +29,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v2.0.0-R24-beta --repo $env:GITHUB_REPOSITORY --pattern "*.rar" --dir rars
+          $tag = if ('${{ inputs.tag }}') { '${{ inputs.tag }}' } else { 'v2.0.0-R24-beta' }
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "*.rar" --dir rars
           New-Item -ItemType Directory apps | Out-Null
           Get-ChildItem rars\*.rar | % { 7z x $_.FullName "-oapps\$($_.BaseName)" -y | Out-Null; if ($LASTEXITCODE) { throw "no se pudo abrir $($_.Name)" } }
       - name: Aplicar GAMING, revisar y deshacer (4 ediciones)
