@@ -33,6 +33,20 @@ jobs:
           gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "*.rar" --pattern "*.zip" --dir rars
           New-Item -ItemType Directory apps | Out-Null
           Get-ChildItem rars\* -Include *.rar,*.zip | % { 7z x $_.FullName "-oapps\$($_.BaseName)" -y | Out-Null; if ($LASTEXITCODE) { throw "no se pudo abrir $($_.Name)" } }
+      - name: Abrir Admin Center (solo ADMINS/OWNER)
+        shell: pwsh
+        run: |
+          $exes = Get-ChildItem apps -Recurse -Filter *.exe | ? { $_.Name -match 'Admin' }
+          if (-not $exes) { "sin Admin Center (ZIP publico): OK"; exit 0 }
+          $bad = 0
+          foreach ($e in $exes) {
+            $p = Start-Process $e.FullName -WorkingDirectory $e.DirectoryName -PassThru
+            Start-Sleep 25
+            $ok = -not $p.HasExited
+            "ADMIN_CENTER: {0} abre={1}" -f $e.FullName.Replace($PWD.Path,''), $(if ($ok) {'SI'} else {"NO (salio $($p.ExitCode))"})
+            if ($ok) { Stop-Process -Id $p.Id -Force } else { $bad++ }
+          }
+          if ($bad) { exit 1 }
       - name: Aplicar GAMING, revisar y deshacer (4 ediciones)
         env:
           PYTHONIOENCODING: utf-8
