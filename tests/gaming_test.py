@@ -69,6 +69,8 @@ def answer_dialogs(pid, main_handle, rules, seconds):
         time.sleep(2)
     return seen
 
+# la pregunta del plan MAXIMO RENDIMIENTO puede salir tarde (despues del escaneo): se responde "No" en cualquier momento
+GAMING_Q = (r"Perfil GAMING|M.XIMO RENDIMIENTO", r"^(&?No)$")
 base_svc, base_net = services(), internet()
 lines.append(f"VM: internet={base_net} servicios={len(base_svc)}")
 for app in sorted(glob.glob("apps/*")):
@@ -93,21 +95,22 @@ for app in sorted(glob.glob("apps/*")):
     if not click(win, r"^Ajustes$", ctype="CheckBox", wide=True): fails.append(f"{ed}: no encontre Ajustes"); show(pid, ed); p.kill(); continue
     time.sleep(3)
     if not click(win, r"^GAMING$", wide=True): fails.append(f"{ed}: no encontre GAMING"); show(pid, ed); p.kill(); continue
-    answer_dialogs(pid, win.handle, [(r"Perfil GAMING|M.XIMO RENDIMIENTO", r"^(&?No)$")], 8)
+    answer_dialogs(pid, win.handle, [GAMING_Q], 20)
     time.sleep(2); sel = re.search(r"(\d+) de (\d+) ajustes", texts(win)); shot(f"{ed}_2_gaming")
     if not click(win, r"^Aplicar selecci", wide=True): fails.append(f"{ed}: no encontre Aplicar"); show(pid, ed); p.kill(); continue
     seen = answer_dialogs(pid, win.handle, [
+        GAMING_Q,
         (r"ACEPTAR Y APLICAR", r"ACEPTAR Y APLICAR"),
         (r"Punto de restauraci.n no disponible|Continuar y aplicar", r"^(&?Yes|&?S.)$"),
         (r"Completar GAMING con punto NUEVO", r"^(&?No)$"),
         (r"Optimizaci.n lista", r"Ahora no"),
     ], 25)
     status, t0 = "", time.time()
-    while time.time() - t0 < 900:
+    while time.time() - t0 < 420:
         allt = " ".join(texts(w) for w in dialogs(pid))
         m = re.search(r"(Completado:.*?evaluadas\.|Transacci.n fallida.*?\.|ALERTA: rollback PARCIAL.*?\.|Lote rechazado.*?\.)", allt, re.S)
         if m: status = m.group(1); break
-        answer_dialogs(pid, win.handle, [(r"Punto de restauraci.n no disponible", r"^(&?Yes|&?S.)$"), (r"Optimizaci.n lista", r"Ahora no")], 3)
+        answer_dialogs(pid, win.handle, [GAMING_Q, (r"Punto de restauraci.n no disponible", r"^(&?Yes|&?S.)$"), (r"Optimizaci.n lista", r"Ahora no")], 3)
     shot(f"{ed}_3_resultado")
     lines.append(f"{ed}: GAMING seleccionados={sel.group(1) if sel else '?'} -> {status or 'SIN RESULTADO'}")
     if not status.startswith("Completado"): fails.append(f"{ed}: GAMING no termino bien: {status or 'sin resultado'}"); show(pid, ed)
