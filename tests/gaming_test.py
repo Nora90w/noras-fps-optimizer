@@ -40,7 +40,7 @@ def click(win, pattern, ctype="Button", timeout=30, wide=False):
         roots = [win] + ([w for w in dialogs(CUR_PID[0]) if w.handle != win.handle] if wide and CUR_PID[0] else [])
         for r in roots:
             try:
-                for c in r.descendants(control_type=ctype):
+                for c in (r.descendants(control_type=ctype) if ctype else r.descendants()):
                     if re.search(pattern, c.window_text() or "", re.I) and c.is_visible():
                         c.click_input(); return True
             except Exception: pass
@@ -82,7 +82,7 @@ for app in sorted(glob.glob("apps/*")):
     for _ in range(90):   # espera la ventana principal (no el splash): la que tiene el menu "Ajustes"
         for w in dialogs(pid):
             try:
-                if any((c.window_text() or "") == "Ajustes" for c in w.descendants(control_type="Button")):
+                if any((c.window_text() or "") == "Ajustes" for c in w.descendants(control_type="CheckBox")):
                     win = w; break
             except Exception: pass
         if win: break
@@ -90,10 +90,11 @@ for app in sorted(glob.glob("apps/*")):
     if not win: fails.append(f"{ed}: la ventana principal no aparecio"); show(pid, ed); p.kill(); continue
     time.sleep(3); win.set_focus(); shot(f"{ed}_1_abierta")
     answer_dialogs(pid, win.handle, [(r".", r"^(OK|Aceptar|Ahora no)$")], 6)
-    if not click(win, r"^Ajustes$", wide=True): fails.append(f"{ed}: no encontre Ajustes"); show(pid, ed); p.kill(); continue
+    if not click(win, r"^Ajustes$", ctype="CheckBox", wide=True): fails.append(f"{ed}: no encontre Ajustes"); show(pid, ed); p.kill(); continue
     time.sleep(3)
     if not click(win, r"^GAMING$", wide=True): fails.append(f"{ed}: no encontre GAMING"); show(pid, ed); p.kill(); continue
-    time.sleep(3); sel = re.search(r"(\d+) de (\d+) ajustes", texts(win)); shot(f"{ed}_2_gaming")
+    answer_dialogs(pid, win.handle, [(r"Perfil GAMING|M.XIMO RENDIMIENTO", r"^(&?No)$")], 8)
+    time.sleep(2); sel = re.search(r"(\d+) de (\d+) ajustes", texts(win)); shot(f"{ed}_2_gaming")
     if not click(win, r"^Aplicar selecci", wide=True): fails.append(f"{ed}: no encontre Aplicar"); show(pid, ed); p.kill(); continue
     seen = answer_dialogs(pid, win.handle, [
         (r"ACEPTAR Y APLICAR", r"ACEPTAR Y APLICAR"),
@@ -125,7 +126,7 @@ for app in sorted(glob.glob("apps/*")):
     except Exception as e: lines.append(f"{ed}: state.db no leido ({e})")
     # deshacer todo
     win.set_focus()
-    if not click(win, r"^Recuperaci", wide=True): fails.append(f"{ed}: no encontre Recuperacion"); p.kill(); continue
+    if not click(win, r"^Recuperaci", ctype="CheckBox", wide=True): fails.append(f"{ed}: no encontre Recuperacion"); p.kill(); continue
     time.sleep(3)
     if not click(win, r"Restaurar TODOS los cambios", wide=True): fails.append(f"{ed}: no encontre Restaurar TODOS"); p.kill(); continue
     res, t0 = "", time.time()
