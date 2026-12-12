@@ -30,9 +30,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = if ('${{ inputs.tag }}') { '${{ inputs.tag }}' } else { 'v2.0.0-R24-beta' }
-          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "*.rar" --dir rars
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "*.rar" --pattern "*.zip" --dir rars
           New-Item -ItemType Directory apps | Out-Null
-          Get-ChildItem rars\*.rar | % { 7z x $_.FullName "-oapps\$($_.BaseName)" -y | Out-Null; if ($LASTEXITCODE) { throw "no se pudo abrir $($_.Name)" } }
+          Get-ChildItem rars\* -Include *.rar,*.zip | % { 7z x $_.FullName "-oapps\$($_.BaseName)" -y | Out-Null; if ($LASTEXITCODE) { throw "no se pudo abrir $($_.Name)" } }
       - name: Aplicar GAMING, revisar y deshacer (4 ediciones)
         env:
           PYTHONIOENCODING: utf-8
