@@ -14,5 +14,11 @@ Optimizador de FPS para Windows 10/11. **Gratis, sin licencia.** 4 ediciones: NO
 - Cada app va firmada digitalmente y se verifica al abrir: si alguien modifica un archivo, la app no lo acepta.
 - Si Windows muestra "Windows protegio tu PC", pulsa **Mas informacion** y luego **Ejecutar de todas formas**. No hace falta desactivar el antivirus.
 
+## ↩️ Cómo deshacer los cambios
+
+- Abre Nora → **Recuperación** → **"Restaurar TODOS los cambios aplicados por Nora"**. Eso devuelve todo como estaba, ajuste por ajuste.
+- **No uses "Restaurar sistema" de Windows para deshacer Nora.** Es lento (puede quedarse "cargando" mucho rato), deshace también otras cosas de Windows y no hace falta. Úsalo solo si Windows no arranca.
+- En **laptops**, juega con el cargador conectado y revisa en el Panel de control de NVIDIA/AMD que el juego use la **GPU dedicada** y no la gráfica integrada.
+
 ## Soporte
 Reportes y ayuda en el Discord de Nora.
