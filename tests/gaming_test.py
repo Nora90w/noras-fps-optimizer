@@ -125,7 +125,8 @@ for app in sorted(glob.glob("apps/*")):
     shot(f"{ed}_3_resultado")
     lines.append(f"{ed}: GAMING seleccionados={sel.group(1) if sel else '?'} -> {status or 'SIN RESULTADO'}")
     if not status.startswith("Completado"): fails.append(f"{ed}: GAMING no termino bien: {status or 'sin resultado'}"); show(pid, ed)
-    answer_dialogs(pid, win.handle, [(r".", r"^(OK|Aceptar|Ahora no)$")], 6)
+    # la ventana de progreso "Aplicando optimizacion segura" queda abierta (modal) hasta pulsar Cerrar
+    answer_dialogs(pid, win.handle, [(r"Aplicando optimizaci", r"^Cerrar$"), (r".", r"^(OK|Aceptar|Ahora no)$")], 8)
     mid = services()
     touched = [s for s in PROTECT if s in before and before[s][0] != mid.get(s, ("?",))[0]]
     if touched: fails.append(f"{ed}: GAMING toco servicios protegidos: {touched}")
