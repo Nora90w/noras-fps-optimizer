@@ -1,0 +1,39 @@
+name: Prueba en VM Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prueba-vm.yml', 'tests/**']
+permissions:
+  contents: read
+jobs:
+  apps:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q "cryptography>=45,<47" pillow
+      - name: Descargar las 4 apps del Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.0.0-R24-beta --repo $env:GITHUB_REPOSITORY --pattern "*.rar" --dir rars
+          Get-ChildItem rars | % { "{0}  {1:N1} MB" -f $_.Name, ($_.Length/1MB) }
+          New-Item -ItemType Directory apps | Out-Null
+          Get-ChildItem rars\*.rar | % { 7z x $_.FullName "-oapps\$($_.BaseName)" -y | Out-Null; if ($LASTEXITCODE) { throw "no se pudo abrir $($_.Name)" } }
+      - name: Abrir las 4 ediciones y verificar firma
+        shell: pwsh
+        run: python tests/smoke_apps.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-${{ matrix.os }}
+          path: smoke_out/
