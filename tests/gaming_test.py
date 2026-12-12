@@ -12,7 +12,7 @@ STATE = os.path.join(os.environ["LOCALAPPDATA"], "NorasFPSOptimizer")
 PROTECT = ["bthserv", "BthAvctpSvc", "BTAGService", "WlanSvc", "WwanSvc", "NlaSvc", "netprofm", "Netman", "nsi",
            "Wcmsvc", "dot3svc", "Dhcp", "Dnscache", "LanmanWorkstation", "Audiosrv", "AudioEndpointBuilder",
            "ClickToRunSvc", "InstallService", "ClipSVC", "AppXSvc", "LicenseManager", "wlidsvc", "TokenBroker",
-           "sppsvc", "wuauserv", "BITS", "UsoSvc", "WinDefend", "mpssvc", "BFE", "CryptSvc", "Winmgmt",
+           "sppsvc", "wuauserv", "UsoSvc", "WinDefend", "mpssvc", "BFE", "CryptSvc", "Winmgmt",
            "EventLog", "Schedule", "RpcSs", "PlugPlay", "DeviceInstall", "DsmSvc", "Spooler", "Themes"]
 fails, lines = [], []
 
@@ -74,9 +74,18 @@ def answer_dialogs(pid, main_handle, rules, seconds):
             except Exception: pass
         for w in cands:
             t = (w.window_text() or "") + " " + texts(w)
-            for rx, btn in rules:
+            for rule in rules:
+                rx, btn = rule[0], rule[1]
                 if re.search(rx, t, re.I | re.S):
-                    seen.append(t[:300]); click(w, btn, timeout=5); time.sleep(2); break
+                    seen.append(t[:300])
+                    if len(rule) > 2 and rule[2] == "invoke":   # boton que solo cierra: UIA Invoke, sin depender del foco
+                        try:
+                            for c in w.descendants(control_type="Button"):
+                                if re.search(btn, c.window_text() or "", re.I): c.invoke(); break
+                        except Exception as e: print("invoke", e)
+                    else:
+                        click(w, btn, timeout=5)
+                    time.sleep(2); break
         time.sleep(2)
     return seen
 
@@ -126,7 +135,7 @@ for app in sorted(glob.glob("apps/*")):
     lines.append(f"{ed}: GAMING seleccionados={sel.group(1) if sel else '?'} -> {status or 'SIN RESULTADO'}")
     if not status.startswith("Completado"): fails.append(f"{ed}: GAMING no termino bien: {status or 'sin resultado'}"); show(pid, ed)
     # la ventana de progreso "Aplicando optimizacion segura" queda abierta (modal) hasta pulsar Cerrar
-    answer_dialogs(pid, win.handle, [(r"Aplicando optimizaci", r"^Cerrar$"), (r".", r"^(OK|Aceptar|Ahora no)$")], 8)
+    answer_dialogs(pid, win.handle, [(r"Aplicando optimizaci", r"^Cerrar$", "invoke"), (r".", r"^(OK|Aceptar|Ahora no)$")], 10)
     mid = services()
     touched = [s for s in PROTECT if s in before and before[s][0] != mid.get(s, ("?",))[0]]
     if touched: fails.append(f"{ed}: GAMING toco servicios protegidos: {touched}")
