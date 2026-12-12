@@ -129,6 +129,7 @@ for app in sorted(glob.glob("apps/*")):
         time.sleep(2)
     if not win: fails.append(f"{ed}: la ventana principal no aparecio"); show(pid, ed); p.kill(); continue
     time.sleep(3); win.set_focus(); shot(f"{ed}_1_abierta")
+    time.sleep(20); BA = bench(); lines.append(f"{ed}: app ABIERTA sin aplicar {BA} vs sin Nora {diff(B0, BA)}")
     answer_dialogs(pid, win.handle, [(r".", r"^(OK|Aceptar|Ahora no)$")], 6)
     if not click(win, r"^Ajustes$", ctype="CheckBox", wide=True): fails.append(f"{ed}: no encontre Ajustes"); show(pid, ed); p.kill(); continue
     time.sleep(3)
@@ -154,7 +155,7 @@ for app in sorted(glob.glob("apps/*")):
     if not status.startswith("Completado"): fails.append(f"{ed}: GAMING no termino bien: {status or 'sin resultado'}"); show(pid, ed)
     # la ventana de progreso "Aplicando optimizacion segura" queda abierta (modal) hasta pulsar Cerrar
     answer_dialogs(pid, win.handle, [(r"Aplicando optimizaci", r"^Cerrar$", "invoke"), (r".", r"^(OK|Aceptar|Ahora no)$")], 10)
-    B1 = bench(); lines.append(f"{ed}: con GAMING {B1} vs sin Nora {diff(B0, B1)}")
+    B1 = bench(); lines.append(f"{ed}: con GAMING {B1} vs sin Nora {diff(B0, B1)} | solo efecto de los ajustes: {diff(BA, B1)}")
     mid = services()
     touched = [s for s in PROTECT if s in before and before[s][0] != mid.get(s, ("?",))[0]]
     if touched: fails.append(f"{ed}: GAMING toco servicios protegidos: {touched}")
