@@ -1,0 +1,37 @@
+name: Prueba plan GAMING en VM Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prueba-gaming.yml', 'tests/gaming_test.py']
+permissions:
+  contents: read
+jobs:
+  gaming:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q pywinauto pillow
+      - name: Descargar las 4 apps del Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.0.0-R24-beta --repo $env:GITHUB_REPOSITORY --pattern "*.rar" --dir rars
+          New-Item -ItemType Directory apps | Out-Null
+          Get-ChildItem rars\*.rar | % { 7z x $_.FullName "-oapps\$($_.BaseName)" -y | Out-Null; if ($LASTEXITCODE) { throw "no se pudo abrir $($_.Name)" } }
+      - name: Aplicar GAMING, revisar y deshacer (4 ediciones)
+        run: python tests/gaming_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gaming-${{ matrix.os }}
+          path: gaming_out/

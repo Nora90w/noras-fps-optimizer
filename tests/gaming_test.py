@@ -1,0 +1,137 @@
+"""Prueba REAL del plan GAMING en una VM Windows limpia (desechable), usando la app tal como la baja un cliente.
+Por cada edicion: abre la app, pulsa GAMING, Aplicar seleccion, acepta, espera el resultado; revisa que Bluetooth,
+WiFi, red, audio, Office, Store, OneDrive, drivers y servicios criticos sigan igual y que haya internet;
+luego Recuperacion -> Restaurar TODOS los cambios y comprueba que los servicios vuelven exactamente como antes."""
+import glob, json, os, re, sqlite3, subprocess, sys, time
+from pywinauto import Desktop
+from pywinauto.application import Application
+from PIL import ImageGrab
+
+OUT = os.path.abspath("gaming_out"); os.makedirs(OUT, exist_ok=True)
+STATE = os.path.join(os.environ["LOCALAPPDATA"], "NorasFPSOptimizer")
+PROTECT = ["bthserv", "BthAvctpSvc", "BTAGService", "WlanSvc", "WwanSvc", "NlaSvc", "netprofm", "Netman", "nsi",
+           "Wcmsvc", "dot3svc", "Dhcp", "Dnscache", "LanmanWorkstation", "Audiosrv", "AudioEndpointBuilder",
+           "ClickToRunSvc", "InstallService", "ClipSVC", "AppXSvc", "LicenseManager", "wlidsvc", "TokenBroker",
+           "sppsvc", "wuauserv", "BITS", "UsoSvc", "WinDefend", "mpssvc", "BFE", "CryptSvc", "Winmgmt",
+           "EventLog", "Schedule", "RpcSs", "PlugPlay", "DeviceInstall", "DsmSvc", "Spooler", "Themes"]
+fails, lines = [], []
+
+def ps(cmd): return subprocess.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True).stdout
+def services():
+    return {s["Name"]: (str(s["StartType"]), str(s["Status"])) for s in json.loads(ps(
+        "Get-Service | Select Name,@{n='StartType';e={[string]$_.StartType}},@{n='Status';e={[string]$_.Status}} | ConvertTo-Json -Compress"))}
+def internet(): return "True" in ps("(Test-NetConnection github.com -Port 443 -WarningAction SilentlyContinue).TcpTestSucceeded")
+def shot(name):
+    try: ImageGrab.grab().save(os.path.join(OUT, name + ".png"))
+    except Exception: pass
+def dump(win, name):
+    try:
+        with open(os.path.join(OUT, name + "_controles.txt"), "w", encoding="utf-8") as f:
+            for c in win.descendants():
+                f.write(f"{c.element_info.control_type} | {c.window_text()!r}\n")
+    except Exception as e: print("dump", e)
+def texts(win):
+    try: return " ".join(c.window_text() for c in win.descendants() if c.window_text())
+    except Exception: return ""
+def click(win, pattern, ctype="Button", timeout=30):
+    end = time.time() + timeout
+    while time.time() < end:
+        for c in win.descendants(control_type=ctype):
+            if re.search(pattern, c.window_text() or "", re.I) and c.is_visible():
+                c.click_input(); return True
+        time.sleep(1)
+    return False
+def dialogs(pid):
+    return [w for w in Desktop(backend="uia").windows(process=pid)]
+def answer_dialogs(pid, main_handle, rules, seconds):
+    """Responde dialogos emergentes segun reglas (titulo/texto regex -> boton regex) durante N segundos."""
+    end, seen = time.time() + seconds, []
+    while time.time() < end:
+        for w in dialogs(pid):
+            if w.handle == main_handle: continue
+            t = (w.window_text() or "") + " " + texts(w)
+            for rx, btn in rules:
+                if re.search(rx, t, re.I | re.S):
+                    seen.append(t[:300]); click(w, btn, timeout=5); time.sleep(2); break
+        time.sleep(2)
+    return seen
+
+base_svc, base_net = services(), internet()
+lines.append(f"VM: internet={base_net} servicios={len(base_svc)}")
+for app in sorted(glob.glob("apps/*")):
+    ed = os.path.basename(app)
+    exe = glob.glob(os.path.join(app, "**", "NoraFPS", "NorasFPS.exe"), recursive=True)[0]
+    before = services()
+    p = Application(backend="uia").start(f'"{exe}"', work_dir=os.path.dirname(exe))
+    pid = p.process
+    win = None
+    for _ in range(60):
+        ws = [w for w in dialogs(pid) if "Nora" in (w.window_text() or "")]
+        if ws: win = max(ws, key=lambda w: w.rectangle().width()); break
+        time.sleep(2)
+    if not win: fails.append(f"{ed}: la ventana no aparecio"); shot(f"{ed}_0_sin_ventana"); p.kill(); continue
+    time.sleep(8); win.set_focus(); shot(f"{ed}_1_abierta"); dump(win, f"{ed}_1")
+    answer_dialogs(pid, win.handle, [(r".", r"^(OK|Aceptar|Cerrar|Ahora no|Close)$")], 6)
+    if not click(win, r"^Ajustes$"): fails.append(f"{ed}: no encontre Ajustes"); dump(win, f"{ed}_err"); p.kill(); continue
+    time.sleep(3)
+    if not click(win, r"^GAMING$"): fails.append(f"{ed}: no encontre GAMING"); dump(win, f"{ed}_err"); p.kill(); continue
+    time.sleep(3); sel = re.search(r"(\d+) de (\d+) ajustes", texts(win)); shot(f"{ed}_2_gaming")
+    if not click(win, r"^Aplicar selecci"): fails.append(f"{ed}: no encontre Aplicar"); p.kill(); continue
+    seen = answer_dialogs(pid, win.handle, [
+        (r"ACEPTAR Y APLICAR", r"ACEPTAR Y APLICAR"),
+        (r"Punto de restauraci.n no disponible|Continuar y aplicar", r"^(&?Yes|&?S.)$"),
+        (r"Completar GAMING con punto NUEVO", r"^(&?No)$"),
+        (r"Optimizaci.n lista", r"Ahora no"),
+    ], 25)
+    status, t0 = "", time.time()
+    while time.time() - t0 < 900:
+        allt = " ".join(texts(w) for w in dialogs(pid))
+        m = re.search(r"(Completado:.*?evaluadas\.|Transacci.n fallida.*?\.|ALERTA: rollback PARCIAL.*?\.|Lote rechazado.*?\.)", allt, re.S)
+        if m: status = m.group(1); break
+        answer_dialogs(pid, win.handle, [(r"Punto de restauraci.n no disponible", r"^(&?Yes|&?S.)$"), (r"Optimizaci.n lista", r"Ahora no")], 3)
+    shot(f"{ed}_3_resultado")
+    lines.append(f"{ed}: GAMING seleccionados={sel.group(1) if sel else '?'} -> {status or 'SIN RESULTADO'}")
+    if not status.startswith("Completado"): fails.append(f"{ed}: GAMING no termino bien: {status or 'sin resultado'}")
+    answer_dialogs(pid, win.handle, [(r".", r"^(Cerrar|OK|Aceptar|Close|Ahora no)$")], 6)
+    mid = services()
+    touched = [s for s in PROTECT if s in before and before[s][0] != mid.get(s, ("?",))[0]]
+    if touched: fails.append(f"{ed}: GAMING toco servicios protegidos: {touched}")
+    if base_net and not internet(): fails.append(f"{ed}: sin internet despues de GAMING")
+    changed = [s for s in before if before[s][0] != mid.get(s, ("?",))[0]]
+    lines.append(f"{ed}: servicios cambiados por GAMING: {changed}")
+    try:
+        con = sqlite3.connect(os.path.join(STATE, "data", "state.db"))
+        errs = con.execute("SELECT action_id,status FROM tx_actions WHERE status LIKE '%ERROR%' OR status LIKE '%FAIL%'").fetchall()
+        if errs: fails.append(f"{ed}: acciones con error: {errs[:8]}")
+        con.close()
+    except Exception as e: lines.append(f"{ed}: state.db no leido ({e})")
+    # deshacer todo
+    win.set_focus()
+    if not click(win, r"^Recuperaci"): fails.append(f"{ed}: no encontre Recuperacion"); p.kill(); continue
+    time.sleep(3)
+    if not click(win, r"Restaurar TODOS los cambios"): fails.append(f"{ed}: no encontre Restaurar TODOS"); p.kill(); continue
+    res, t0 = "", time.time()
+    while time.time() - t0 < 600:
+        for w in dialogs(pid):
+            if w.handle == win.handle: continue
+            t = (w.window_text() or "") + " " + texts(w)
+            if re.search(r"Restaurar todos los cambios", w.window_text() or "", re.I) and "Continuar" in t:
+                click(w, r"^(&?Yes|&?S.)$", timeout=5)
+            m = re.search(r"Restauraci.n (completa|parcial).*?(Transacciones restauradas: \d+)", t, re.S)
+            if m: res = m.group(0)[:200]; click(w, r"^(OK|Aceptar|&?OK)$", timeout=5); break
+        if res: break
+        time.sleep(2)
+    shot(f"{ed}_4_restaurado")
+    lines.append(f"{ed}: deshacer -> {res or 'SIN RESULTADO'}")
+    if "completa" not in res: fails.append(f"{ed}: deshacer no fue completo: {res or 'sin resultado'}")
+    after = services()
+    back = [s for s in before if before[s][0] != after.get(s, ("?",))[0]]
+    if back: fails.append(f"{ed}: servicios no volvieron como antes: {back}")
+    p.kill(); time.sleep(3)
+final = services()
+diff = [s for s in base_svc if base_svc[s][0] != final.get(s, ("?",))[0]]
+if diff: fails.append(f"al final, servicios distintos al inicio: {diff}")
+if base_net and not internet(): fails.append("al final, sin internet")
+open(os.path.join(OUT, "reporte.txt"), "w", encoding="utf-8").write("\n".join(lines + ["FALLOS:"] + fails))
+print("\n".join(lines)); print("FALLOS:", len(fails)); [print("  ", f) for f in fails]
+sys.exit(1 if fails else 0)
