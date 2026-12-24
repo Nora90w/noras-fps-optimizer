@@ -1,5 +1,11 @@
 <div align="center">
 
+<img src="assets/portada.png" alt="Nora's FPS Optimizer" width="100%">
+
+</div>
+
+<div align="center">
+
 # Nora's FPS Optimizer
 
 **Optimizador de FPS para Windows 10/11 · Gratis · Sin licencia · BETA**
