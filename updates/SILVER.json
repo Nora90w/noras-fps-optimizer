@@ -5,7 +5,7 @@
   "channel": "stable",
   "published_at": "2026-12-26T20:32:51.428868Z",
   "expires_at": "2027-12-26T20:32:51.428868Z",
-  "package_url": "https://github.com/Nora90w/noras-fps-optimizer/releases/download/v3.0.5-beta/Nora_SILVER_actualizacion.zip",
+  "package_url": "https://raw.githubusercontent.com/Nora90w/noras-fps-optimizer/paquetes/Nora_SILVER_actualizacion.zip",
   "package_sha256": "5d160a4d53e040767e7be4059e522ae7b17ea665ee60d3a86ed1dee2b513cb5e",
   "package_size": 71856743,
   "mandatory": false,
@@ -254,5 +254,5 @@
   "edition": "elite",
   "role": "CLIENTES"
  },
- "signature": "rzcdxBhqbQeN7kp9W8tgOXPUam7D/YveoPC30xe3O2Lv15uOGDM4Pr0fbiH+oyzJn1HxQT9d4IIL+lYvcoXzBw=="
+ "signature": "ecc1D/z3XI5srfPK8CbA3C6kOgCMd9FxxZXnw4hBk71k1IUBZy4rB28Ec5RqtZMXxiZxw/N1RO5F0ahco28vCg=="
 }

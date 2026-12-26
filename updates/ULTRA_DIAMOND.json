@@ -5,7 +5,7 @@
   "channel": "stable",
   "published_at": "2026-12-26T20:32:51.428868Z",
   "expires_at": "2027-12-26T20:32:51.428868Z",
-  "package_url": "https://github.com/Nora90w/noras-fps-optimizer/releases/download/v3.0.5-beta/Nora_ULTRA_DIAMOND_actualizacion.zip",
+  "package_url": "https://raw.githubusercontent.com/Nora90w/noras-fps-optimizer/paquetes/Nora_ULTRA_DIAMOND_actualizacion.zip",
   "package_sha256": "fa7fa698a68e1d8d04ae00e5d3baa810877f4d32c54aeecc5504ae041ac51b3b",
   "package_size": 71898285,
   "mandatory": false,
@@ -254,5 +254,5 @@
   "edition": "ultra_diamond",
   "role": "CLIENTES"
  },
- "signature": "KiSA371XmI2RSEcNkl8agWtUZFh91PDiNli/0G5owNYYVPTza1s4Mo32+9mKgPK6O8LLwla1wNsO+ANKQr97CQ=="
+ "signature": "4riI1OdrfmoGW25JQi0TOSAjN3zhbVQe5SX0gOdsDQQC7UuxNYc80aEbDMeJfuFgbTzxemOvozmUTypovJO8BQ=="
 }
