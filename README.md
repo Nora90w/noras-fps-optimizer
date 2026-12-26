@@ -10,7 +10,7 @@
 
 **Optimizador de FPS para Windows 10/11 · Gratis · Sin licencia · BETA**
 
-[⬇️ Descargar](https://github.com/Nora90w/noras-fps-optimizer/releases/latest) · [💬 Discord](https://discord.gg/5XCkYngKKF) · [🇺🇸 English](#-english)
+[⬇️ Descargar](https://github.com/Nora90w/noras-fps-optimizer/releases/latest) · [💬 Discord](https://discord.gg/rQz6mRyGBa) · [🇺🇸 English](#-english)
 
 </div>
 
@@ -46,7 +46,7 @@ Entra a [Releases](https://github.com/Nora90w/noras-fps-optimizer/releases/lates
 - En laptops, juega con el cargador conectado y usa la GPU dedicada.
 
 ### 💬 Soporte
-[Discord oficial](https://discord.gg/5XCkYngKKF) → #『✉️』crear-ticket (ayuda) o #『✨』sugerencias-o-feedback.
+[Discord oficial](https://discord.gg/rQz6mRyGBa) → #『✉️』crear-ticket (ayuda) o #『✨』sugerencias-o-feedback.
 
 ### 🤖 Hecho con IA
 Este proyecto fue hecho por **Nora** junto con **Claude Code** (Anthropic), una herramienta de programación con inteligencia artificial.
@@ -88,7 +88,7 @@ Go to [Releases](https://github.com/Nora90w/noras-fps-optimizer/releases/latest)
 - On laptops, play plugged in and use the dedicated GPU.
 
 ### 💬 Support
-[Official Discord](https://discord.gg/5XCkYngKKF) → #『✉️』crear-ticket (help) or #『✨』sugerencias-o-feedback.
+[Official Discord](https://discord.gg/rQz6mRyGBa) → #『✉️』crear-ticket (help) or #『✨』sugerencias-o-feedback.
 
 ### 🤖 Made with AI
 This project was made by **Nora** together with **Claude Code** (Anthropic), an AI coding tool.
