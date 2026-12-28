@@ -8,7 +8,7 @@
 
 # Nora's FPS Optimizer
 
-**Optimizador de FPS para Windows 10/11 · Gratis · Sin licencia · BETA**
+**Optimizador de FPS para Windows 10/11 · Gratis · Sin licencia**
 
 [⬇️ Descargar](https://github.com/Nora90w/noras-fps-optimizer/releases/latest) · [💬 Discord](https://discord.gg/rQz6mRyGBa) · [🇺🇸 English](#-english)
 
@@ -16,10 +16,10 @@
 
 ## 🇪🇸 Español
 
-> ⚠️ **Versión BETA (de prueba).** Puede tener errores. Si algo falla, abre un ticket en el Discord (#『✉️』crear-ticket).
+> 💬 Si algo falla, abre un ticket en el Discord (#『✉️』crear-ticket).
 
 ### ⬇️ Descarga
-Entra a [Releases](https://github.com/Nora90w/noras-fps-optimizer/releases/latest) y baja el archivo de tu edición que termina en **`Setup_BETA.exe`**. Ábrelo y sigue los pasos: se instala y se desinstala como cualquier programa de Windows. Los `actualizacion.zip` los usa la app sola.
+Entra a [Releases](https://github.com/Nora90w/noras-fps-optimizer/releases/latest) y baja el archivo de tu edición que termina en **`Setup.exe`**. Ábrelo y sigue los pasos: se instala y se desinstala como cualquier programa de Windows.
 
 > 🔒 **Descarga Nora SOLO desde el Discord oficial, este GitHub o el MediaFire oficial.** Cualquier otra copia puede estar modificada.
 
@@ -58,10 +58,10 @@ Este proyecto fue hecho por **Nora** junto con **Claude Code** (Anthropic), una 
 
 ## 🇺🇸 English
 
-> ⚠️ **BETA (test version).** It may have bugs. If something fails, open a ticket on Discord (#『✉️』crear-ticket).
+> 💬 If something fails, open a ticket on Discord (#『✉️』crear-ticket).
 
 ### ⬇️ Download
-Go to [Releases](https://github.com/Nora90w/noras-fps-optimizer/releases/latest) and get the file for your edition ending in **`Setup_BETA.exe`**. Open it and follow the steps: it installs and uninstalls like any Windows program. The `actualizacion.zip` files are used by the app itself.
+Go to [Releases](https://github.com/Nora90w/noras-fps-optimizer/releases/latest) and get the file for your edition ending in **`Setup.exe`**. Open it and follow the steps: it installs and uninstalls like any Windows program.
 
 > 🔒 **Download Nora ONLY from the official Discord, this GitHub or the official MediaFire.** Any other copy may be modified.
 
